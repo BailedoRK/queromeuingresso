@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Painel – Bilheteria Online (ADM)</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0f13;--panel:#16181f;--soft:#1e212b;--text:#e9edf1;--muted:#9aa5b1;
+    --accent:#7c5cff;--blue:#3ca6ff;--ok:#2dd4bf;--err:#ff6b6b
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;background:linear-gradient(180deg,#0d0f14 0,#0e0f13 100%);color:var(--text)}
+  .wrap{max-width:1100px;margin:32px auto;padding:0 16px 56px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+  h1{margin:0;font-size:clamp(20px,3vw,28px);font-weight:800;background:linear-gradient(90deg,var(--accent),#8f85ff,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card{background:linear-gradient(180deg,var(--panel),#141720 50%,var(--panel));border:1px solid #222532;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:0;border-radius:10px;background:linear-gradient(135deg,#7c5cff,#4e7dff);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(124,92,255,.35)}
+  .btn.secondary{background:linear-gradient(180deg,#2b3345,#22293a);color:#e6ebff}
+  .btn.danger{background:linear-gradient(180deg,#6b2934,#5a202a)}
+  .btn.ghost{background:linear-gradient(180deg,#242a3a,#1d2333);color:#d9e7ff}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  table{width:100%;border-collapse:collapse;border:1px solid #2a2f3d;background:#0f1117;margin-top:12px;border-radius:12px;overflow:hidden}
+  th,td{padding:10px;border-bottom:1px solid #2a2f3d;text-align:left;font-size:14px}
+  th{background:#151a24}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .stat{background:#12141b;border:1px solid #222532;border-radius:12px;padding:12px;text-align:center}
+  .stat h3{margin:2px 0 4px}
+  .muted{color:var(--muted);font-size:12px}
+  .right{margin-left:auto}
+  /* Login */
+  .login-wrap{max-width:420px;margin:12vh auto;padding:20px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:#9aa5b1;margin:0 0 6px}
+  input[type=text],input[type=password],input[type=number]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2a2f3d;background:#1a1e29;color:#e9edf1;outline:none}
+  input:focus{border-color:#3a4160;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+  .err{color:var(--err);font-size:12px;display:none;margin-top:6px}
+  .ok{color:var(--ok);font-size:12px;display:none;margin-top:6px}
+  .grid{display:grid;grid-template-columns:160px 1fr;gap:12px}
+  .qrbox{background:#fff;border:1px solid #e6e9f3;border-radius:10px;display:grid;place-items:center;padding:8px}
+  code{display:inline-block;background:#0f1322;border:1px solid #293056;border-radius:8px;padding:8px;color:#d8e4ff;word-break:break-all}
+  .notice{margin-top:12px;padding:10px 12px;border:1px dashed #3a4160;border-radius:10px;background:#12141b;color:#cfe3ff;font-size:13px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1b2130;border:1px solid #2b3244;padding:10px 14px;border-radius:10px;color:#d9e7ff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="login" class="login-wrap card" style="display:none">
+  <h1>Área Administrativa</h1>
+  <p class="muted">Faça login com e-mail, senha e 2FA (se habilitado).</p>
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input id="email" type="text" placeholder="admbilheteria@gmail.com" autocomplete="username">
+  </div>
+  <div class="field">
+    <label for="pass">Senha</label>
+    <input id="pass" type="password" placeholder="********" autocomplete="current-password">
+  </div>
+  <div class="row">
+    <button id="btnLogin" class="btn" type="button">Entrar</button>
+  </div>
+  <div id="loginErr" class="err">E-mail ou senha incorretos.</div>
+
+  <!-- Passo 2: 2FA já habilitado -->
+  <div id="twoFA" style="display:none;margin-top:16px">
+    <div class="field">
+      <label for="totpCode">Código 2FA (6 dígitos)</label>
+      <input id="totpCode" type="number" inputmode="numeric" placeholder="000000">
+    </div>
+    <div class="row">
+      <button id="btnVerify" class="btn" type="button">Verificar 2FA</button>
+      <button id="btnBack1" class="btn secondary" type="button">Voltar</button>
+    </div>
+    <div id="twoFAErr" class="err">Código 2FA inválido. Tente novamente.</div>
+  </div>
+
+  <!-- Passo 2b: configurar 2FA -->
+  <div id="setup2FA" style="display:none;margin-top:16px">
+    <div class="notice">Ative o 2FA: escaneie o QR no seu app autenticador e digite o código gerado.</div>
+    <div class="grid" style="margin-top:10px">
+      <div class="qrbox"><div id="totpQR"></div></div>
+      <div>
+        <div>Segredo (Base32):</div>
+        <code id="totpSecret"></code>
+        <div class="row" style="margin-top:8px">
+          <button id="btnCopySecret" class="btn secondary" type="button">Copiar segredo</button>
+          <button id="btnRegenSecret" class="btn" type="button">Gerar outro segredo</button>
+        </div>
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label for="totpSetupCode">Digite o código 2FA do app</label>
+      <input id="totpSetupCode" type="number" inputmode="numeric" placeholder="000000">
+    </div>
+    <div class="row">
+      <button id="btnConfirmSetup" class="btn" type="button">Confirmar 2FA</button>
+      <button id="btnBack2" class="btn secondary" type="button">Voltar</button>
+    </div>
+    <div id="setupOk" class="ok">2FA configurado com sucesso!</div>
+    <div id="setupErr" class="err">Código inválido. Verifique o aplicativo.</div>
+  </div>
+</div>
+
+<div id="panel" class="wrap" style="display:none">
+  <header>
+    <h1>Painel – Bilheteria Online</h1>
+    <div class="row">
+      <a href="../" class="btn ghost" target="_blank" rel="noopener">Abrir site</a>
+      <button id="btnLogout" class="btn secondary" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="toolbar">
+      <button id="btnRefresh" class="btn" type="button">Atualizar registros</button>
+      <button id="btnExport" class="btn secondary" type="button">Exportar CSV</button>
+      <button id="btnClear" class="btn danger" type="button">Limpar registros</button>
+      <span class="right muted">Dados locais: <code>rk_bilhetes_vendas_v1</code></span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="muted">Total de vendas</div><h3 id="stCount">0</h3></div>
+      <div class="stat"><div class="muted">Valor arrecadado</div><h3 id="stSum">R$ 0,00</h3></div>
+      <div class="stat"><div class="muted">Última venda</div><h3 id="stLast">—</h3></div>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Data/Hora</th>
+            <th>Nome</th>
+            <th>WhatsApp</th>
+            <th>M</th>
+            <th>F</th>
+            <th>Total (R$)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin-top:8px">Observação: este painel lê os dados salvos pelo site no navegador do cliente (localStorage). Para centralizar em nuvem depois, podemos integrar com planilha ou banco.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== Config/const ===== */
+const ADMIN_EMAIL='admbilheteria@gmail.com';
+const ADMIN_PASS='rkvidalouca1@';
+const ADMIN_FLAG='rk_admin_logged_v1';
+const TOTP_ENABLED='rk_totp_enabled';
+const TOTP_SECRET='rk_totp_secret_b32';
+const TOTP_ISSUER='Baile do RK';
+const DB_KEY='rk_bilhetes_vendas_v1';
+const BRL = n => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+/* ===== UI helpers ===== */
+const id = s => document.getElementById(s);
+function toast(msg){ const t=id('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* ===== Login flow ===== */
+function showLogin(){ id('login').style.display='block'; id('panel').style.display='none'; }
+function showPanel(){ id('login').style.display='none'; id('panel').style.display='block'; }
+
+/* ===== 2FA (TOTP) ===== */
+const b32alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function b32decodeToBytes(b32){
+  const s=(b32||"").toUpperCase().replace(/=+$/,'').replace(/\s+/g,''); let bits='',out=[];
+  for(const ch of s){ const v=b32alphabet.indexOf(ch); if(v<0) continue; bits += v.toString(2).padStart(5,'0'); }
+  for(let i=0;i+8<=bits.length;i+=8){ out.push(parseInt(bits.slice(i,i+8),2)); }
+  return new Uint8Array(out);
+}
+async function hmacSha1(keyBytes, msgBytes){
+  const k=await crypto.subtle.importKey('raw',keyBytes,{name:'HMAC',hash:'SHA-1'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',k,msgBytes); return new Uint8Array(sig);
+}
+function int2bytes(num){ const arr=new Uint8Array(8); new DataView(arr.buffer).setUint32(4,num); return arr; }
+async function totpNow(b32Secret,period=30,digits=6){
+  const key=b32decodeToBytes(b32Secret); const counter=Math.floor(Date.now()/1000/period); const msg=int2bytes(counter);
+  const h=await hmacSha1(key,msg); const off=h[h.length-1]&0x0f;
+  const bin=((h[off]&0x7f)<<24)|((h[off+1]&0xff)<<16)|((h[off+2]&0xff)<<8)|(h[off+3]&0xff);
+  return String(bin % (10**digits)).padStart(digits,'0');
+}
+function randomBase32(len=32){ const b=new Uint8Array(len); crypto.getRandomValues(b); let out=''; for(const x of b){ out += b32alphabet[x%32]; } return out; }
+function otpauthURL(secret,label,issuer=TOTP_ISSUER){
+  return `otpauth://totp/${encodeURIComponent(label)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+}
+
+/* ===== Login handlers ===== */
+function doLogin(){
+  const e=(id('email').value||'').trim().toLowerCase();
+  const p=id('pass').value||'';
+  id('loginErr').style.display='none';
+  if(e===ADMIN_EMAIL && p===ADMIN_PASS){
+    const enabled=localStorage.getItem(TOTP_ENABLED)==='1';
+    const secret=localStorage.getItem(TOTP_SECRET)||'';
+    if(enabled && secret){
+      // pedir código
+      id('twoFA').style.display='block';
+      id('setup2FA').style.display='none';
+      id('totpCode').focus();
+    }else{
+      // configurar 2FA
+      const sec = randomBase32(32);
+      localStorage.setItem(TOTP_SECRET,sec);
+      const label = `${TOTP_ISSUER}:${ADMIN_EMAIL}`;
+      const url = otpauthURL(sec,label);
+      const q=id('totpQR'); q.innerHTML='';
+      new QRCode(q,{text:url,width:150,height:150,colorDark:'#000',colorLight:'#fff'});
+      id('totpSecret').textContent=sec;
+      id('setup2FA').style.display='block';
+      id('twoFA').style.display='none';
+      toast('2FA: escaneie o QR e confirme o código.');
+    }
+  }else{
+    id('loginErr').style.display='block';
+  }
+}
+async function verify2FA(){
+  const code=(id('totpCode').value||'').trim().padStart(6,'0');
+  const secret=localStorage.getItem(TOTP_SECRET)||'';
+  if(code.length!==6 || !secret){ id('twoFAErr').style.display='block'; return; }
+  const cur=await totpNow(secret), prev=await totpNow(secret), next=await totpNow(secret);
+  if([cur,prev,next].includes(code)){
+    localStorage.setItem(ADMIN_FLAG,'1');
+    id('twoFAErr').style.display='none';
+    enterPanel();
+  }else{
+    id('twoFAErr').style.display='block';
+  }
+}
+async function confirmSetup2FA(){
+  const code=(id('totpSetupCode').value||'').trim().padStart(6,'0');
+  const secret=localStorage.getItem(TOTP_SECRET)||'';
+  if(code.length!==6 || !secret){ id('setupErr').style.display='block'; return; }
+  const cur=await totpNow(secret), prev=await totpNow(secret), next=await totpNow(secret);
+  if([cur,prev,next].includes(code)){
+    localStorage.setItem(TOTP_ENABLED,'1');
+    id('setupErr').style.display='none';
+    id('setupOk').style.display='block';
+    setTimeout(()=>{ localStorage.setItem(ADMIN_FLAG,'1'); enterPanel(); },600);
+  }else{
+    id('setupErr').style.display='block';
+  }
+}
+function copySecret(){ const s=localStorage.getItem(TOTP_SECRET)||''; if(!s) return; navigator.clipboard?.writeText(s).then(()=>toast('Segredo copiado!')); }
+function regenSecret(){
+  const s=randomBase32(32); localStorage.setItem(TOTP_SECRET,s);
+  const url=otpauthURL(s,`${TOTP_ISSUER}:${ADMIN_EMAIL}`); const q=id('totpQR'); q.innerHTML=''; new QRCode(q,{text:url,width:150,height:150,colorDark:'#000',colorLight:'#fff'});
+  id('totpSecret').textContent=s; toast('Novo segredo gerado.');
+}
+
+/* ===== Painel (registros) ===== */
+function loadSales(){ try{ return JSON.parse(localStorage.getItem(DB_KEY)||'[]'); }catch(e){ return []; } }
+function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR'); }
+function render(){
+  const tbody=id('tbl').querySelector('tbody'); tbody.innerHTML='';
+  const rows=loadSales();
+  if(!rows.length){
+    tbody.innerHTML='<tr><td colspan="6" style="color:#9aa5b1;text-align:center">Sem registros.</td></tr>';
+  }else{
+    rows.forEach(r=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${fmtDate(r.ts)}</td><td>${r.nome||''}</td><td>+55 ${(r.whats||'')}</td><td>${r.qM||0}</td><td>${r.qF||0}</td><td>${BRL(r.total||0)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  // stats
+  id('stCount').textContent = String(rows.length);
+  const sum = rows.reduce((a,b)=>a+Number(b.total||0),0);
+  id('stSum').textContent = BRL(sum);
+  id('stLast').textContent = rows.length ? fmtDate(rows[rows.length-1].ts) : '—';
+}
+function exportCSV(){
+  const rows=loadSales(), header=['data_hora','nome','whatsapp','qtd_m','qtd_f','total_brl'];
+  const lines=[header.join(',')].concat(rows.map(r=>[
+    fmtDate(r.ts).replaceAll(',',' '),
+    `"${(r.nome||'').replaceAll('"','""')}"`,
+    `+55 ${r.whats||''}`,
+    r.qM||0, r.qF||0,
+    Number(r.total||0).toFixed(2).replace('.',',')
+  ].join(',')));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='vendas-baile-do-rk.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function clearDb(){
+  if(confirm('Deseja apagar TODOS os registros deste navegador?')){
+    localStorage.removeItem(DB_KEY); render(); toast('Registros apagados.');
+  }
+}
+
+/* ===== Session ===== */
+function enterPanel(){ showPanel(); render(); toast('Login realizado.'); }
+function logout(){ localStorage.removeItem(ADMIN_FLAG); showLogin(); toast('Sessão encerrada.'); }
+
+/* ===== Bootstrap ===== */
+(function init(){
+  // se já logado
+  if(localStorage.getItem(ADMIN_FLAG)==='1'){ enterPanel(); }
+  else{ showLogin(); }
+  // binds
+  id('btnLogin').addEventListener('click', doLogin);
+  id('btnVerify').addEventListener('click', verify2FA);
+  id('btnBack1').addEventListener('click', ()=>{ id('twoFA').style.display='none'; });
+  id('btnConfirmSetup').addEventListener('click', confirmSetup2FA);
+  id('btnBack2').addEventListener('click', ()=>{ id('setup2FA').style.display='none'; });
+  id('btnCopySecret').addEventListener('click', copySecret);
+  id('btnRegenSecret').addEventListener('click', regenSecret);
+
+  id('btnRefresh').addEventListener('click', render);
+  id('btnExport').addEventListener('click', exportCSV);
+  id('btnClear').addEventListener('click', clearDb);
+  id('btnLogout').addEventListener('click', logout);
+
+  // Enter pra login e 2FA
+  document.addEventListener('keydown', (ev)=>{
+    if(ev.key==='Enter'){
+      if(getComputedStyle(id('panel')).display==='none'){
+        if(getComputedStyle(id('twoFA')).display!=='none'){ verify2FA(); }
+        else if(getComputedStyle(id('setup2FA')).display!=='none'){ confirmSetup2FA(); }
+        else { doLogin(); }
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

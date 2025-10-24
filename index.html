@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bilheteria Online – Baile do RK</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0e0f13;--panel:#16181f;--soft:#1e212b;--text:#e9edf1;--muted:#9aa5b1;
+    --accent:#7c5cff;--accent2:#3dd4bf;--r:14px;--ok:#2dd4bf;--err:#ff6b6b;
+    --purple:#7c5cff;--purple-d:#5e43ff;--blue:#3ca6ff
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:"Inter","Poppins",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+    background:
+      radial-gradient(1200px 800px at 80% -10%,#1a1b25 0%,var(--bg) 50%) fixed no-repeat,
+      linear-gradient(180deg,#0d0f14 0,#0e0f13 100%);
+    color:var(--text)
+  }
+  .container{max-width:1024px;margin:32px auto;padding:0 16px 56px}
+  header{text-align:center;margin:6px 0 22px}
+  .logo{display:inline-block;margin-bottom:8px}
+  .logo svg{width:min(520px,94vw);height:auto;filter:drop-shadow(0 10px 30px rgba(124,92,255,.35))}
+  h1{
+    margin:4px 0 6px;font-size:clamp(26px,3.2vw,40px);font-weight:800;
+    background:linear-gradient(90deg,var(--purple),#8f85ff,var(--blue));
+    -webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.2px
+  }
+  .subtitle{color:var(--muted);max-width:740px;margin:0 auto}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel),#141720 50%,var(--panel));
+    border:1px solid #222532;border-radius:var(--r);
+    box-shadow:0 10px 30px rgba(0,0,0,.35);padding:18px
+  }
+  .card h2{margin:4px 0 14px;font-size:18px}
+  .row{display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:560px){.row.two{grid-template-columns:1fr 1fr}}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=tel],input[type=password],input[type=number],select{
+    width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2a2f3d;
+    background:var(--soft);color:var(--text);outline:none;transition:border .2s,box-shadow .2s
+  }
+  input::placeholder{color:#7b869a}
+  input:focus,select:focus{border-color:#3a4160;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;width:100%;gap:10px;
+    padding:14px 16px;border:0;border-radius:12px;color:#fff;
+    background:linear-gradient(135deg,#7c5cff 0%,#6f56ff 50%,#4e7dff 100%);font-weight:700;cursor:pointer;
+    box-shadow:0 10px 25px rgba(124,92,255,.35),inset 0 1px 0 rgba(255,255,255,.1);
+    transition:transform .08s ease, box-shadow .2s ease, filter .2s ease
+  }
+  .btn:hover{filter:brightness(1.05)}
+  .btn:active{transform:translateY(1px)}
+  .btn.secondary{background:linear-gradient(180deg,#2b3345,#22293a);color:#e6ebff}
+  .btn.success{background:linear-gradient(180deg,#18c964,#0fb05a)}
+  .btn.warn{background:linear-gradient(180deg,#f6a800,#de8b00)}
+  .btn.ghost{background:linear-gradient(180deg,#242a3a,#1d2333);color:#d9e7ff}
+  .btn.small{width:auto;padding:8px 12px;font-size:13px;border-radius:10px}
+  .btn:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.25)}
+  .help{font-size:12px;color:var(--muted);margin-top:6px}
+  .help.ok{color:var(--ok)} .help.err{color:var(--err)}
+
+  /* Wizard */
+  .wizard{margin:12px auto 20px;max-width:820px}
+  .steps{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+  .step-dot{display:flex;align-items:center;gap:8px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#2e3350;border:1px solid #3c436a;box-shadow:0 0 0 0 rgba(124,92,255,.0);transition:all .25s ease}
+  .step-dot.active .dot{background:linear-gradient(90deg,#7c5cff,#3ca6ff);box-shadow:0 0 12px rgba(124,92,255,.7)}
+  .step-dot span{font-size:12px;color:#9aa5b1}
+  .step-dot.active span{color:#d8ddff}
+  .progress-rail{height:6px;border-radius:999px;background:#1a1f32;border:1px solid #2b3150;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--blue));transition:width .35s ease}
+
+  .grid{display:grid;gap:18px;grid-template-columns:1fr}
+  @media (min-width:920px){.grid.two-cols{grid-template-columns:1.15fr .85fr}}
+
+  .total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:14px 16px;background:#12141b;border:1px solid #222532;border-radius:12px}
+  .total strong{font-size:20px}
+  .price-pill{display:inline-flex;gap:8px;align-items:center;padding:8px 10px;background:#11141b;border:1px dashed #2b2f3e;border-radius:999px;color:var(--muted);font-size:13px;margin-bottom:8px}
+  .price{color:var(--accent2);font-weight:700}
+  .center{text-align:center}
+
+  /* QR/PIX */
+  #qrcodeBox{background:#fff;border:1px solid #dfe3ea;border-radius:12px;padding:12px;display:grid;place-items:center;min-height:284px;margin-top:12px}
+  .pix-wrap{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .pix-box{padding:12px 14px;background:#10131a;border:1px solid #222532;border-radius:10px;color:#cde8ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  /* Avisos */
+  .notice{
+    margin-top:14px;padding:12px 14px;border:1px dashed #5b3044;background:#1a1216;color:#ffd6df;border-radius:12px;font-size:13px
+  }
+  .notice strong{color:#ff9ab1}
+
+  /* Acompanhantes */
+  #companionsCard{display:none}
+  .comp-row{
+    display:grid;grid-template-columns:1fr 220px;gap:10px;
+    background:#11141b;border:1px solid #222532;border-radius:10px;
+    padding:10px;margin-top:10px
+  }
+  @media (max-width:560px){ .comp-row{grid-template-columns:1fr} }
+  .comp-row label{font-size:12px;color:#9aa5b1;margin:0 0 4px}
+  .comp-row input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3d;background:#1a1e29;color:#e9edf1}
+
+  /* Modal processando */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:999}
+  .modal{background:#16181f;border:1px solid #2a2f3d;border-radius:14px;max-width:420px;width:92%;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .spinner{width:40px;height:40px;border-radius:50%;border:4px solid #2b3345;border-top-color:#18c964;margin:10px auto 14px;animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress-wrap{margin-top:10px;text-align:left}
+  .progress-bar{position:relative;height:10px;border-radius:999px;overflow:hidden;background:linear-gradient(180deg,#22273a,#1b2031);border:1px solid #2b3150}
+  .progress-fill-anim{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--purple),var(--purple-d));position:relative;overflow:hidden}
+  .progress-fill-anim::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 0%,rgba(255,255,255,.25) 50%,transparent 100%);width:40%;transform:translateX(-100%);animation:shine 1.4s infinite}
+
+  .pay-wait{margin-top:8px;padding:10px 12px;border:1px dashed #3a4160;border-radius:10px;background:#12141b;color:#cfe3ff;font-size:13px}
+  .whats-call{margin-top:10px;padding:12px 14px;border:1px solid #375b2a;background:#0d1a10;border-radius:10px;color:#b8f3c2;font-weight:700;text-align:center}
+
+  /* Admin embutido */
+  #adminPanel{display:none;margin-top:18px}
+  .admin-grid{overflow:auto}
+  table{width:100%;border-collapse:collapse;border:1px solid #2a2f3d;background:#0f1117}
+  th,td{padding:10px;border-bottom:1px solid #2a2f3d;text-align:left}
+  th{background:#151a24}
+  .admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #adminFab{position:fixed;right:16px;bottom:16px;z-index:998;display:none;width:auto;padding:10px 14px}
+
+  /* Login Admin + 2FA */
+  #loginBackdrop{
+    position:fixed;inset:0;background:radial-gradient(1000px 600px at 70% -20%,rgba(124,92,255,.25),rgba(0,0,0,.78));
+    display:none;align-items:center;justify-content:center;z-index:1000
+  }
+  #loginModal{
+    width:min(460px,92vw);background:#151824;border:1px solid #2a2f3d;border-radius:16px;
+    box-shadow:0 30px 120px rgba(0,0,0,.6);padding:22px;text-align:left;animation:pop .18s ease-out
+  }
+  #loginModal h3{margin:0 0 10px;font-size:20px}
+  #loginModal p{margin:0 0 14px;color:#9aa5b1}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:#9aa5b1;margin:0 0 6px}
+  .showpass{display:flex;align-items:center;gap:8px;margin-top:6px;color:#9aa5b1;font-size:12px}
+  .login-actions{display:flex;gap:10px;align-items:center;margin-top:12px}
+  .login-brand{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#cfe3ff}
+  .login-brand .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(90deg,#7c5cff,#3ca6ff);box-shadow:0 0 12px rgba(124,92,255,.6)}
+  @keyframes pop{from{transform:scale(.98);opacity:.0}to{transform:scale(1);opacity:1}}
+  .login-hint{font-size:12px;color:#9aa5b1;margin-top:8px}
+  .err-msg{font-size:12px;color:#ff7777;margin-top:4px;display:none}
+  .ok-msg{font-size:12px;color:#2dd4bf;margin-top:4px;display:none}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1b2130;border:1px solid #2b3244;padding:10px 14px;border-radius:10px;color:#d9e7ff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* Transições wizard */
+  .step{display:none;opacity:0;transform:translateX(20px);transition:opacity .25s ease, transform .25s ease}
+  .step.active{display:block;opacity:1;transform:translateX(0)}
+</style>
+
+<!-- QRCode.js (CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 700 140" xmlns="http://www.w3.org/2000/svg" role="img">
+        <defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c5cff"/><stop offset="55%" stop-color="#8f85ff"/><stop offset="100%" stop-color="#3ca6ff"/></linearGradient></defs>
+        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="800" font-size="52" fill="url(#g)">Bilheteria Online</text>
+        <text x="50%" y="88%" dominant-baseline="middle" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="600" font-size="28" fill="#e9edf1" opacity="0.9">Baile do RK</text>
+      </svg>
+    </div>
+    <h1>Finalize seu ingresso com Pix em segundos</h1>
+    <p class="subtitle">Wizard de 3 etapas • QR Pix com valor automático • Mensagem do WhatsApp com todos os nomes.</p>
+  </header>
+
+  <!-- Wizard header -->
+  <section class="wizard">
+    <div class="steps">
+      <div id="s1" class="step-dot active"><span class="dot"></span><span>Etapa 1: Seus dados</span></div>
+      <div id="s2" class="step-dot"><span class="dot"></span><span>Etapa 2: Acompanhantes & Pagamento</span></div>
+      <div id="s3" class="step-dot"><span class="dot"></span><span>Etapa 3: Obrigado</span></div>
+    </div>
+    <div class="progress-rail"><div id="progressFill" class="progress-fill" style="width:33%"></div></div>
+  </section>
+
+  <!-- ===== STEP 1 ===== -->
+  <section id="step1" class="step active">
+    <div class="card">
+      <h2>Seus dados e ingressos</h2>
+      <div class="row">
+        <div>
+          <label for="nome">Nome completo</label>
+          <input id="nome" type="text" placeholder="Seu nome e sobrenome" autocomplete="name" />
+        </div>
+        <div>
+          <label for="whats">WhatsApp <small style="color:#9aa5b1">(somente números)</small></label>
+          <input id="whats" type="tel" inputmode="numeric" pattern="\d+" placeholder="Ex.: 1199XXXXXXX (11 dígitos)" autocomplete="tel" />
+          <div id="whatsStatus" class="help">Ex.: <strong>1199XXXXXXX</strong> (11 dígitos)</div>
+        </div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid #232736;margin:16px 0" />
+
+      <div class="row two">
+        <div>
+          <div class="price-pill">Masculino • <span class="price" id="precoM-label">R$ 25,00</span></div>
+          <label for="qtdM">Quantidade</label>
+          <select id="qtdM"></select>
+        </div>
+        <div>
+          <div class="price-pill">Feminino • <span class="price" id="precoF-label">R$ 15,00</span></div>
+          <label for="qtdF">Quantidade</label>
+          <select id="qtdF"></select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <div>
+          <label for="cupom">Código promocional (opcional)</label>
+          <input id="cupom" type="text" placeholder="Ex.: PRIMEIRO LOTE" />
+          <div id="cupomMsg" class="help">Use <strong>PRIMEIRO LOTE</strong> para desconto.</div>
+          <div id="cupomOk" class="ok-msg" style="display:none">✅ CUPOM ATIVADO COM SUCESSO!</div>
+        </div>
+      </div>
+
+      <div class="total"><span>Total a pagar</span><strong id="totalTxt">R$ 0,00</strong></div>
+
+      <div class="notice">
+        <strong>Importante:</strong> <br>
+        • <strong>Não haverá devolução de valor.</strong> Só compre o ingresso se tiver total certeza de que vai comparecer ao evento. <br>
+        • A <strong>localização e demais informações</strong> serão divulgadas no <strong>grupo exclusivo dos compradores</strong> após a confirmação do pagamento.
+      </div>
+
+      <div class="row two" style="margin-top:14px">
+        <button id="btnNext" class="btn" type="button">Continuar</button>
+        <button id="btnSkip" class="btn secondary" type="button" title="Ir direto ao pagamento">Ir para pagamento</button>
+      </div>
+      <p class="help">Você poderá adicionar os acompanhantes na etapa 2 (se houver).</p>
+    </div>
+  </section>
+
+  <!-- ===== STEP 2 ===== -->
+  <section id="step2" class="step">
+    <div class="grid two-cols">
+      <section id="companionsCard" class="card" style="display:none">
+        <h2>Acompanhantes</h2>
+        <p class="help" id="companionsHelp">Informe os dados dos acompanhantes.</p>
+        <div id="companionsList"></div>
+        <div class="help" style="margin-top:8px">Dica: Seu próprio nome e WhatsApp já foram informados na etapa 1.</div>
+        <div class="row two" style="margin-top:14px">
+          <button id="btnPrev" class="btn secondary" type="button">Voltar</button>
+          <button id="btnFinish" class="btn" type="button">Finalizar pagamento</button>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2 class="center">Pagamento por Pix</h2>
+        <div id="qrcodeBox"><div id="qrcode" aria-live="polite"></div></div>
+        <div class="pix-wrap">
+          <div class="pix-box"><strong>Código Pix (copia e cola)</strong>: gere o QR para copiar com valor.</div>
+          <button id="btnCopyPixCode" class="btn small secondary" type="button">Copiar código Pix</button>
+          <button id="btnOpenBank" class="btn small warn" type="button">Vou pagar agora</button>
+          <button id="btnPaid" class="btn small success" type="button" disabled>Já paguei</button>
+          <button id="btnSaveQR" class="btn small secondary" type="button" disabled>Baixar QR como imagem</button>
+        </div>
+        <div id="payWait" class="pay-wait" style="display:none"></div>
+        <div id="whatsCall" class="whats-call" style="display:none">POR FAVOR, ENVIAR COMPROVANTE NO WHATSAPP</div>
+
+        <div class="row two" style="margin-top:14px">
+          <button id="btnGerar" class="btn" type="button">Calcular &amp; Gerar QR Code</button>
+          <button id="btnWhats" class="btn secondary" type="button" disabled>Enviar Comprovante via WhatsApp</button>
+        </div>
+
+        <div class="notice">
+          <strong>Importante:</strong> <br>
+          • <strong>Não haverá devolução de valor</strong> em nenhuma hipótese. <br>
+          • A <strong>localização e informações oficiais</strong> do evento serão divulgadas <strong>apenas</strong> no <strong>grupo exclusivo dos compradores</strong> após a confirmação do pagamento.
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== STEP 3 (Obrigado) ===== -->
+  <section id="step3" class="step">
+    <div class="card">
+      <h2>🎉 Obrigado pela compra!</h2>
+      <p class="help" style="font-size:14px">
+        Recebemos sua confirmação. Agora é só <strong>enviar o comprovante</strong> no WhatsApp (já abrimos em outra guia para você).
+        Assim que validarmos, você será adicionado ao <strong>grupo exclusivo dos compradores</strong>, onde divulgaremos
+        a <strong>localização e todas as informações oficiais</strong> do evento.
+      </p>
+
+      <div class="notice">
+        <strong>Reforçando:</strong> não há devolução de valor. Certifique-se de estar disponível na data do evento.
+      </div>
+
+      <div class="row two" style="margin-top:14px">
+        <a href="./" class="btn" style="text-decoration:none;text-align:center">Voltar à página inicial</a>
+        <a href="#" id="btnOpenWhatsAgain" class="btn secondary" style="text-decoration:none;text-align:center">Abrir WhatsApp novamente</a>
+      </div>
+      <p class="help">Se ainda não enviou, clique em “Abrir WhatsApp novamente” e encaminhe o comprovante.</p>
+    </div>
+  </section>
+
+  <!-- Painel Admin -->
+  <section id="adminPanel" class="card" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2 style="margin:4px 0">Painel do Administrador</h2>
+      <div style="display:flex;gap:8px">
+        <button id="logout" class="btn small ghost" type="button">Sair</button>
+      </div>
+    </div>
+    <div class="admin-actions">
+      <button id="exportCsv" class="btn small" type="button">Exportar CSV</button>
+      <button id="clearDb" class="btn small secondary" type="button">Limpar registros</button>
+    </div>
+    <div class="admin-grid" style="margin-top:12px">
+      <table id="salesTable">
+        <thead><tr><th>Data/Hora</th><th>Nome</th><th>WhatsApp</th><th>M</th><th>F</th><th>Total (R$)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- FAB admin -->
+<button id="adminFab" class="btn small secondary" type="button">Admin</button>
+
+<!-- Modal processando -->
+<div id="processing" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="procTitle" aria-describedby="procDesc">
+  <div class="modal">
+    <div class="spinner" aria-hidden="true"></div>
+    <h3 id="procTitle" style="margin:0 0 6px">Estamos processando seu pagamento…</h3>
+    <p id="procDesc" style="margin:0;color:#9aa5b1">Isso leva poucos segundos.</p>
+    <div class="progress-wrap"><div class="progress-bar"><div id="progressFill2" class="progress-fill-anim"></div></div></div>
+  </div>
+</div>
+
+<!-- Login Admin + 2FA (TOTP) -->
+<div id="loginBackdrop" aria-hidden="true">
+  <div id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-brand"><span class="dot"></span><strong>Área Administrativa</strong></div>
+    <h3 id="loginTitle">Entrar no painel</h3>
+    <p>Use seu e-mail e senha. Se o 2FA estiver configurado, informe também o código do seu app autenticador.</p>
+
+    <!-- Etapa 1: Email/Senha -->
+    <div id="loginStep1">
+      <div class="field"><label for="admEmail">E-mail</label><input id="admEmail" type="text" placeholder="admbilheteria@gmail.com" autocomplete="username" /></div>
+      <div class="field">
+        <label for="admPass">Senha</label>
+        <input id="admPass" type="password" placeholder="********" autocomplete="current-password" />
+        <label class="showpass"><input id="togglePass" type="checkbox" /> Mostrar senha</label>
+      </div>
+      <div id="loginErr1" class="err-msg">E-mail ou senha incorretos.</div>
+      <div class="login-actions">
+        <button id="btnLogin" class="btn" type="button" style="min-width:140px">Entrar</button>
+        <button id="btnCancelLogin" class="btn secondary" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Etapa 2A: 2FA já configurado -> pedir código -->
+    <div id="loginStep2Verify" style="display:none">
+      <div class="field">
+        <label for="totpCode">Código 2FA (6 dígitos)</label>
+        <input id="totpCode" type="number" inputmode="numeric" placeholder="000000" />
+      </div>
+      <div id="loginErr2" class="err-msg">Código 2FA inválido. Tente novamente.</div>
+      <div class="login-actions">
+        <button id="btnVerify2FA" class="btn" type="button">Verificar</button>
+        <button id="btn2FAGoBack" class="btn secondary" type="button">Voltar</button>
+      </div>
+    </div>
+
+    <!-- Etapa 2B: 2FA não configurado -> Setup -->
+    <div id="loginStep2Setup" style="display:none">
+      <div class="totp-setup">
+        <p><strong>Configurar 2FA</strong> — Escaneie o QR no seu app autenticador (Google Authenticator, etc.) e depois digite o código de 6 dígitos.</p>
+        <div class="totp-grid">
+          <div class="qrbox"><div id="totpQR"></div></div>
+          <div>
+            <div>Segredo (Base32):</div>
+            <code id="totpSecretCode"></code>
+            <div class="totp-actions">
+              <button id="btnCopySecret" class="btn small secondary" type="button">Copiar segredo</button>
+              <button id="btnRegenSecret" class="btn small" type="button">Gerar outro segredo</button>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label for="totpSetupCode">Digite o código 2FA do app</label>
+          <input id="totpSetupCode" type="number" inputmode="numeric" placeholder="000000" />
+        </div>
+        <div id="setupOk" class="ok-msg">2FA configurado com sucesso!</div>
+        <div id="setupErr" class="err-msg">Código inválido. Confirme se escaneou o QR correto.</div>
+        <div class="login-actions">
+          <button id="btnConfirmSetup" class="btn" type="button">Confirmar 2FA</button>
+          <button id="btnSetupBack" class="btn secondary" type="button">Voltar</button>
+        </div>
+      </div>
+      <p class="login-hint">Se preferir, você pode usar “Adicionar código manualmente” no app e colar o segredo acima.</p>
+    </div>
+
+    <div class="login-hint">Atalho: <code>/admbilheteria</code> abre esta janela direto.</div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== CONFIG ===== */
+const PIX_KEY   = 'bailedork2025@gmail.com';
+const MERCHANT  = 'RICARDO WILLYSMAR PEREIRA DA SILVA';
+const CITY      = 'RECIFE';
+const WHATS_DEST = '+5581991405977';
+
+const ADMIN_FLAG   = 'rk_admin_logged_v1';
+const ADMIN_EMAIL  = 'admbilheteria@gmail.com';
+const ADMIN_PASS   = 'rkvidalouca1@';
+
+/* 2FA (TOTP) storage keys */
+const TOTP_ENABLED = 'rk_totp_enabled';
+const TOTP_SECRET  = 'rk_totp_secret_b32';
+const TOTP_ISSUER  = 'Baile do RK';
+
+/* ===== Utils ===== */
+const BRL = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const onlyDigits = s => (s||'').replace(/\D+/g,'');
+const id = q => document.getElementById(q);
+function toast(msg){ const t=id('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* ===== Preços/Cupom ===== */
+const PRECO_BASE = {M:25,F:15};
+const PRECO_PROMO = {M:20,F:10};
+let usarPromo=false;
+
+/* Preenche selects 0..10 */
+(function(){ ['qtdM','qtdF'].forEach(k=>{ const el=id(k); for(let i=0;i<=10;i++){ const o=document.createElement('option'); o.value=String(i); o.textContent=i; el.appendChild(o);} }); })();
+
+/* Validação WhatsApp */
+function quickPhoneValidate(raw){
+  const dig = onlyDigits(raw || '');
+  if(dig.length !== 11) return {valid:false, msg:'Use 11 dígitos (DDD + 9 + número).'};
+  const ddd = parseInt(dig.slice(0,2),10);
+  if(isNaN(ddd) || ddd < 11 || ddd > 99) return {valid:false, msg:'DDD inválido (11 a 99).'};
+  if(dig[2] !== '9') return {valid:false, msg:'Após o DDD, o número deve começar com 9.'};
+  return {valid:true, msg:'Número válido.'};
+}
+function updatePhoneHint(){ const st = id('whatsStatus'); const v = quickPhoneValidate(id('whats').value); st.textContent = v.msg; st.classList.remove('ok','err'); st.classList.add(v.valid ? 'ok' : 'err'); }
+
+/* Cupom */
+function evaluatePromo(){
+  const v=(id('cupom').value||'').trim().toLowerCase();
+  const okBox = id('cupomOk');
+  usarPromo = (v === 'primeiro lote' || v === 'primeirolote');
+  id('precoM-label').textContent = BRL(usarPromo ? PRECO_PROMO.M : PRECO_BASE.M);
+  id('precoF-label').textContent = BRL(usarPromo ? PRECO_PROMO.F : PRECO_BASE.F);
+  if(usarPromo){
+    id('cupomMsg').textContent = 'Cupom aplicado! Preços promocionais ativos.';
+    okBox.style.display = 'block'; toast('CUPOM ATIVADO COM SUCESSO!');
+  }else{
+    okBox.style.display = 'none'; id('cupomMsg').textContent = v ? 'Cupom inválido.' : 'Use PRIMEIRO LOTE para desconto.';
+  }
+}
+
+/* Total */
+function computeTotal(){
+  const qM=Number(id('qtdM').value)||0; const qF=Number(id('qtdF').value)||0;
+  const pM=usarPromo?PRECO_PROMO.M:PRECO_BASE.M; const pF=usarPromo?PRECO_PROMO.F:PRECO_BASE.F;
+  const total=qM*pM+qF*pF; id('totalTxt').textContent=BRL(total);
+  return {qM,qF,pM,pF,total};
+}
+
+/* Validação final */
+function validate(){
+  const nome=id('nome').value.trim(); const whatsRaw=id('whats').value; const phone = quickPhoneValidate(whatsRaw); const {qM,qF,total}=computeTotal();
+  if(!nome){ alert('Informe seu nome completo.'); return; }
+  if(!phone.valid){ alert('WhatsApp inválido: '+phone.msg); return; }
+  if(qM+qF===0){ alert('Selecione ao menos 1 ingresso.'); return; }
+  if(total<=0){ alert('Total inválido.'); return; }
+  return {nome,whats:onlyDigits(whatsRaw),qM,qF,total};
+}
+
+/* ===== Pix EMV ===== */
+function tlv(id2, value){ const len=String(value.length).padStart(2,'0'); return id2+len+value; }
+function crc16(payload){ let crc=0xFFFF; for(let i=0;i<payload.length;i++){ crc ^= payload.charCodeAt(i) << 8; for(let j=0;j<8;j++){ crc = (crc & 0x8000) ? ((crc<<1)^0x1021) : (crc<<1); crc &= 0xFFFF; } } return crc.toString(16).toUpperCase().padStart(4,'0'); }
+function buildPixEMV({pixKey, merchantName, merchantCity, amount, txid, description}){
+  merchantName=(merchantName||'').toUpperCase().substring(0,25); merchantCity=(merchantCity||'').toUpperCase().substring(0,15);
+  const gui = tlv('00','br.gov.bcb.pix'); const key = tlv('01', pixKey); const desc= description ? tlv('02', description.substring(0,50)) : '';
+  const mai = tlv('26', gui + key + desc); const mcc = tlv('52','0000'); const curr= tlv('53','986');
+  const amt = tlv('54', Number(amount).toFixed(2)); const ctry= tlv('58','BR'); const name= tlv('59', merchantName); const city= tlv('60', merchantCity);
+  const adt = tlv('62', tlv('05', txid)); const base = tlv('00','01') + tlv('01','12') + mai + mcc + curr + amt + ctry + name + city + adt + '6304';
+  return base + crc16(base);
+}
+
+/* ===== Acompanhantes ===== */
+function buildCompanionRow(i){
+  const wrap = document.createElement('div');
+  wrap.className = 'comp-row';
+  wrap.innerHTML = `
+    <div>
+      <label for="compName_${i}">Nome do acompanhante #${i}</label>
+      <input id="compName_${i}" type="text" placeholder="Nome completo do acompanhante #${i}">
+    </div>
+    <div>
+      <label for="compWhats_${i}">WhatsApp (11 dígitos)</label>
+      <input id="compWhats_${i}" type="tel" inputmode="numeric" placeholder="Ex.: 1199XXXXXXX">
+    </div>`;
+  const tel = wrap.querySelector(`#compWhats_${i}`);
+  tel.addEventListener('input', e=>{ e.target.value = (e.target.value||'').replace(/\D+/g,'').slice(0,11); });
+  return wrap;
+}
+function updateCompanionsUI(){
+  const {qM,qF} = computeTotal();
+  const total = qM + qF;
+  const card = id('companionsCard');
+  const list = id('companionsList');
+  const help = id('companionsHelp');
+
+  if(total >= 2){
+    card.style.display = 'block';
+    const needed = total - 1;
+    list.innerHTML = '';
+    for(let i=1;i<=needed;i++){ list.appendChild(buildCompanionRow(i)); }
+    help.textContent = `Você selecionou ${total} ingresso(s). Informe os dados de ${needed} acompanhante(s).`;
+  }else{
+    card.style.display = 'none'; list.innerHTML = '';
+  }
+}
+function collectCompanions(){
+  const {qM,qF} = computeTotal(); const total = qM + qF; const arr = []; if(total < 2) return arr;
+  const needed = total - 1;
+  for(let i=1;i<=needed;i++){
+    const name = (id(`compName_${i}`)?.value || '').trim();
+    const whats = (id(`compWhats_${i}`)?.value || '').replace(/\D+/g,'');
+    arr.push({name, whats});
+  }
+  return arr;
+}
+function validateCompanions(){
+  const {qM,qF} = computeTotal(); const total = qM + qF;
+  if(total < 2) return true;
+  const comps = collectCompanions(); const needed = total - 1;
+  if(comps.length !== needed){ alert('Preencha os dados dos acompanhantes.'); return false; }
+  for(let i=0;i<comps.length;i++){
+    const idx = i+1; if(!comps[i].name){ alert(`Informe o nome do acompanhante #${idx}.`); return false; }
+    const w = comps[i].whats || ''; if(w.length !== 11){ alert(`WhatsApp do acompanhante #${idx} deve ter 11 dígitos.`); return false; }
+    if(w[2] !== '9'){ alert(`WhatsApp do acompanhante #${idx} deve começar com 9 após o DDD.`); return false; }
+  }
+  return true;
+}
+
+/* ===== Estados de pagamento/timers ===== */
+let lastEmv = ''; let lastTxid = ''; let waitTimer = null; let waitRemaining = 0; let waitStarted = false;
+const mmss = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function startPayWait(){
+  if (waitStarted && waitRemaining > 0) return;
+  waitRemaining = Math.floor(30 + Math.random()*31); waitStarted = true;
+  id('btnPaid').disabled = true; id('payWait').style.display = 'block';
+  id('payWait').textContent = `Aguarde cerca de ${waitRemaining}s para concluir o pagamento… (${mmss(waitRemaining)})`;
+  if (waitTimer) clearInterval(waitTimer);
+  waitTimer = setInterval(()=>{
+    waitRemaining--;
+    if(waitRemaining<=0){
+      clearInterval(waitTimer);
+      id('btnPaid').disabled = false; id('payWait').style.display = 'none'; toast('Você já pode clicar em “Já paguei”.');
+    }else{
+      id('payWait').textContent = `Aguarde cerca de ${waitRemaining}s para concluir o pagamento… (${mmss(waitRemaining)})`;
+    }
+  },1000);
+}
+
+/* ===== QR + Código Pix ===== */
+function gerarQR(){
+  evaluatePromo(); const base=validate(); if(!base) return;
+  if(!validateCompanions()) return;
+  const {total}=computeTotal();
+  lastTxid = ('RK' + Date.now()).substring(0,25);
+  lastEmv  = buildPixEMV({ pixKey:PIX_KEY, merchantName:MERCHANT, merchantCity:CITY, amount:total, txid:lastTxid, description:'Baile do RK' });
+  id('qrcode').innerHTML=''; new QRCode(id('qrcode'), { text:lastEmv, width:280, height:280, colorDark:'#000', colorLight:'#fff', correctLevel:QRCode.CorrectLevel.M });
+  setTimeout(()=>{ id('btnSaveQR').disabled = !id('qrcode').querySelector('img,canvas'); }, 80);
+  id('btnPaid').disabled = true; id('btnWhats').disabled = true; id('whatsCall').style.display = 'none';
+  if (waitTimer){ clearInterval(waitTimer); waitTimer=null; } id('payWait').style.display = 'none'; waitStarted = false;
+}
+async function copiarCodigoPix(){
+  if(!lastEmv){
+    evaluatePromo(); const base=validate(); if(!base) return;
+    if(!validateCompanions()) return;
+    const {total}=computeTotal();
+    lastTxid=('RK'+Date.now()).substring(0,25);
+    lastEmv = buildPixEMV({pixKey:PIX_KEY, merchantName:MERCHANT, merchantCity:CITY, amount:total, txid:lastTxid, description:'Baile do RK'});
+  }
+  try{
+    if(navigator.clipboard && (location.protocol==='https:' || location.hostname==='localhost')){ await navigator.clipboard.writeText(lastEmv); }
+    else{ const ta=document.createElement('textarea'); ta.value=lastEmv; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast('Código Pix copiado!'); startPayWait();
+  }catch{ alert('Não foi possível copiar. Tente gerar o QR novamente.'); }
+}
+function abrirBanco(){
+  if(!lastEmv){ try{ gerarQR(); }catch(e){} } startPayWait();
+  const overlay = document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:9999';
+  overlay.innerHTML = `
+    <div style="background:#16181f;border:1px solid #2a2f3d;border-radius:14px;max-width:420px;width:92%;padding:20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+      <h3 style="margin:0 0 8px">Você pode pagar com segurança</h3>
+      <p style="color:#9aa5b1;font-size:14px;margin:0 0 14px">
+        Agora você pode sair deste site e abrir o app do seu banco para efetuar o Pix.
+        Continuaremos aguardando seu pagamento por alguns segundos.
+      </p>
+      <button id="btnFecharAviso" class="btn small secondary" type="button" style="width:auto">Entendi</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#btnFecharAviso').onclick = () => overlay.remove();
+}
+function baixarQR(){
+  const box=id('qrcode'); const img=box.querySelector('img'); const canvas=box.querySelector('canvas');
+  let url=''; if(img&&img.src) url=img.src; else if(canvas) url=canvas.toDataURL('image/png'); else { alert('Gere o QR primeiro.'); return; }
+  const a=document.createElement('a'); a.href=url; a.download='qr-baile-do-rk.png'; document.body.appendChild(a); a.click(); a.remove();
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden'){ return; } if(lastEmv && !waitStarted){ startPayWait(); } });
+
+/* ===== Modal 5s ===== */
+function startModalProgress(durationMs=5000){
+  const modal = id('processing'); const fill = id('progressFill2'); fill.style.width = '0%'; modal.style.display = 'flex';
+  const start = performance.now();
+  function step(now){
+    const p = Math.min((now - start) / durationMs, 1); fill.style.width = (p*100).toFixed(2) + '%';
+    if(p < 1) requestAnimationFrame(step);
+    else { modal.style.display = 'none'; id('btnWhats').disabled = false; id('whatsCall').style.display = 'block'; id('whatsCall').scrollIntoView({behavior:'smooth', block:'center'}); toast('Pagamento confirmado! Por favor, enviar comprovante no WhatsApp.'); }
+  }
+  requestAnimationFrame(step);
+}
+function confirmarPagamento(){ if (id('btnPaid').disabled) return; startModalProgress(5000); }
+
+/* ===== Vendas (localStorage) ===== */
+const DB_KEY='rk_bilhetes_vendas_v1';
+const loadSales=()=>{try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch(e){return[]}};
+const saveSales=arr=>localStorage.setItem(DB_KEY,JSON.stringify(arr));
+const addSale=rec=>{const a=loadSales(); a.push(rec); saveSales(a);};
+
+/* WhatsApp com acompanhantes + avançar para Etapa 3 */
+let lastWhatsURL = '';
+function enviarWhats(){
+  if(id('btnWhats').disabled) return;
+  const base=validate(); if(!base) return;
+  if(!validateCompanions()) return;
+  const p=computeTotal();
+  const companions = collectCompanions();
+  const linesComp = companions.length ? ['Acompanhantes:'].concat(companions.map((c,i)=>`• #${i+1}: ${c.name} — +55 ${c.whats}`)) : ['Acompanhantes: (nenhum)'];
+  addSale({ts:new Date().toISOString(), nome:base.nome, whats:base.whats, qM:p.qM, qF:p.qF, total:p.total});
+
+  const msg=[
+    'Comprovante – Bilheteria Online – Baile do RK','--------------------------------',
+    `Comprador: ${base.nome}`,`WhatsApp do comprador: +55 ${base.whats}`,'',
+    'Ingressos:',`• Masculino: ${p.qM} (cada ${BRL(usarPromo?PRECO_PROMO.M:PRECO_BASE.M)})`,`• Feminino: ${p.qF} (cada ${BRL(usarPromo?PRECO_PROMO.F:PRECO_BASE.F)})`,'',
+    ...linesComp,'',`Total pago: ${BRL(p.total)}`,'',
+    '⚠️ Importante: Não haverá devolução de valor. Localização e demais informações serão divulgadas apenas no grupo exclusivo dos compradores após a confirmação do pagamento.','',
+    'Código Pix (copia e cola):', lastEmv ? lastEmv : '(gerar no site)'
+  ].join('\n');
+
+  const url = 'https://wa.me/' + encodeURIComponent(WHATS_DEST) + '?text=' + encodeURIComponent(msg);
+  lastWhatsURL = url;
+
+  // Abre o WhatsApp em nova guia e permanece nesta página
+  window.open(url, '_blank', 'noopener');
+
+  // Avança para ETAPA 3 (Obrigado)
+  setStep(3);
+}
+
+/* ===== Admin embutido ===== */
+function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR'); }
+function renderTable(){
+  const tb=id('salesTable')?.querySelector('tbody'); if(!tb) return; tb.innerHTML='';
+  const rows=loadSales();
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="6" style="color:#9aa5b1;text-align:center">Sem registros ainda.</td></tr>'; return; }
+  rows.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${fmtDate(r.ts)}</td><td>${r.nome}</td><td>+55 ${r.whats}</td><td>${r.qM}</td><td>${r.qF}</td><td>${BRL(r.total)}</td>`; tb.appendChild(tr); });
+}
+function exportCSV(){
+  const rows=loadSales(), header=['data_hora','nome','whatsapp','qtd_m','qtd_f','total_brl'];
+  const lines=[header.join(',')].concat(rows.map(r=>[ fmtDate(r.ts).replaceAll(',',' '), `"${(r.nome||'').replaceAll('"','""')}"`, `+55 ${r.whats}`, r.qM, r.qF, r.total.toFixed(2).replace('.',',') ].join(',')));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='vendas-baile-do-rk.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function clearDb(){ if(confirm('Deseja apagar todos os registros?')){ localStorage.removeItem(DB_KEY); renderTable(); } }
+function showAdminUI(){ id('adminPanel').style.display='block'; id('adminFab').style.display='inline-flex'; renderTable(); }
+function hideAdminUI(){ id('adminPanel').style.display='none'; id('adminFab').style.display='none'; }
+
+/* ====== 2FA (TOTP) ====== */
+const b32alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function b32decodeToBytes(b32){
+  const s = (b32 || "").toUpperCase().replace(/=+$/,'').replace(/\s+/g,'');
+  let bits='', out=[];
+  for(const ch of s){
+    const val=b32alphabet.indexOf(ch);
+    if(val<0) continue;
+    bits += val.toString(2).padStart(5,'0');
+  }
+  for(let i=0;i+8<=bits.length;i+=8){
+    out.push(parseInt(bits.slice(i,i+8),2));
+  }
+  return new Uint8Array(out);
+}
+async function hmacSha1(keyBytes, msgBytes){
+  const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, {name:'HMAC', hash:'SHA-1'}, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', cryptoKey, msgBytes);
+  return new Uint8Array(sig);
+}
+function int2bytes(num){ const arr=new Uint8Array(8); const view=new DataView(arr.buffer); view.setUint32(4, num); return arr; }
+async function totpNow(b32Secret, period=30, digits=6){
+  const key = b32decodeToBytes(b32Secret);
+  const counter = Math.floor(Date.now()/1000/period);
+  const msg = int2bytes(counter);
+  const h = await hmacSha1(key, msg);
+  const offset = h[h.length-1] & 0x0f;
+  const bin = ((h[offset]&0x7f)<<24) | ((h[offset+1]&0xff)<<16) | ((h[offset+2]&0xff)<<8) | (h[offset+3]&0xff);
+  const mod = 10**digits;
+  return String(bin % mod).padStart(digits,'0');
+}
+function randomBase32(len=32){
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  let out=''; for(const b of bytes){ out += b32alphabet[b % 32]; }
+  return out;
+}
+function otpauthURL(secretB32, label, issuer=TOTP_ISSUER){
+  const encLabel = encodeURIComponent(label);
+  const encIssuer = encodeURIComponent(issuer);
+  return `otpauth://totp/${encLabel}?secret=${secretB32}&issuer=${encIssuer}&algorithm=SHA1&digits=6&period=30`;
+}
+
+/* Login Admin (Email/Senha + 2FA) */
+function openLoginModal(){
+  id('loginBackdrop').style.display='flex';
+  id('loginStep1').style.display='block';
+  id('loginStep2Verify').style.display='none';
+  id('loginStep2Setup').style.display='none';
+  id('loginErr1').style.display='none';
+  id('loginErr2').style.display='none';
+  id('setupErr').style.display='none';
+  id('setupOk').style.display='none';
+  id('admEmail').value = ADMIN_EMAIL;
+  id('admPass').value = '';
+  id('admEmail').focus();
+}
+function closeLoginModal(){ id('loginBackdrop').style.display='none'; }
+function goTo2FAVerify(){
+  id('loginStep1').style.display='none';
+  id('loginStep2Verify').style.display='block';
+  id('loginStep2Setup').style.display='none';
+  id('loginErr2').style.display='none';
+  id('totpCode').value='';
+  id('totpCode').focus();
+}
+function goTo2FASetup(secretB32){
+  id('loginStep1').style.display='none';
+  id('loginStep2Verify').style.display='none';
+  id('loginStep2Setup').style.display='block';
+  id('setupErr').style.display='none';
+  id('setupOk').style.display='none';
+
+  id('totpSecretCode').textContent = secretB32;
+  const label = `${TOTP_ISSUER}:${ADMIN_EMAIL}`;
+  const url = otpauthURL(secretB32, label);
+  const q = id('totpQR');
+  q.innerHTML='';
+  new QRCode(q, { text:url, width:150, height:150, colorDark:'#000', colorLight:'#fff' });
+}
+function doLogin(){
+  const e = (id('admEmail').value||'').trim().toLowerCase();
+  const p = id('admPass').value||'';
+  if(e===ADMIN_EMAIL && p===ADMIN_PASS){
+    if(localStorage.getItem(TOTP_ENABLED)==='1' && localStorage.getItem(TOTP_SECRET)){
+      goTo2FAVerify();
+    }else{
+      const newSecret = randomBase32(32);
+      localStorage.setItem(TOTP_SECRET, newSecret);
+      goTo2FASetup(newSecret);
+    }
+  }else{
+    id('loginErr1').style.display='block';
+  }
+}
+async function verify2FA(){
+  const secret = localStorage.getItem(TOTP_SECRET)||'';
+  const code = (id('totpCode').value||'').trim().padStart(6,'0');
+  if(secret.length<16 || code.length!==6){ id('loginErr2').style.display='block'; return; }
+  const cur = await totpNow(secret);
+  const prev = await totpNow(secret,30,6);
+  const next = await totpNow(secret,30,6);
+  if(code===cur || code===prev || code===next){
+    localStorage.setItem(ADMIN_FLAG,'1');
+    closeLoginModal(); showAdminUI(); toast('Login realizado.');
+  }else{
+    id('loginErr2').style.display='block';
+  }
+}
+async function confirmSetup2FA(){
+  const secret = localStorage.getItem(TOTP_SECRET)||'';
+  const code = (id('totpSetupCode').value||'').trim().padStart(6,'0');
+  if(secret.length<16 || code.length!==6){ id('setupErr').style.display='block'; return; }
+  const cur = await totpNow(secret);
+  const prev = await totpNow(secret,30,6);
+  const next = await totpNow(secret,30,6);
+  if(code===cur || code===prev || code===next){
+    localStorage.setItem(TOTP_ENABLED,'1');
+    id('setupErr').style.display='none';
+    id('setupOk').style.display='block';
+    setTimeout(()=>{
+      localStorage.setItem(ADMIN_FLAG,'1');
+      closeLoginModal(); showAdminUI(); toast('2FA configurado e login realizado.');
+    }, 600);
+  }else{
+    id('setupErr').style.display='block';
+  }
+}
+function regenSecret(){
+  const s = randomBase32(32);
+  localStorage.setItem(TOTP_SECRET, s);
+  goTo2FASetup(s);
+  toast('Novo segredo gerado.');
+}
+function copySecret(){
+  const s = localStorage.getItem(TOTP_SECRET)||'';
+  if(!s) return;
+  navigator.clipboard?.writeText(s).then(()=>toast('Segredo copiado!'));
+}
+function doLogout(){
+  localStorage.removeItem(ADMIN_FLAG);
+  hideAdminUI(); toast('Sessão encerrada.');
+}
+
+/* ===== Wizard ===== */
+function setStep(n){
+  const step1 = id('step1'), step2=id('step2'), step3=id('step3');
+  const pfill = id('progressFill');
+  const d1=id('s1'), d2=id('s2'), d3=id('s3');
+
+  step1.classList.remove('active'); step2.classList.remove('active'); step3.classList.remove('active');
+  d1.classList.remove('active'); d2.classList.remove('active'); d3.classList.remove('active');
+
+  if(n===1){ step1.classList.add('active'); d1.classList.add('active'); pfill.style.width='33%'; }
+  else if(n===2){ step2.classList.add('active'); d2.classList.add('active'); pfill.style.width='66%'; }
+  else { step3.classList.add('active'); d3.classList.add('active'); pfill.style.width='100%'; }
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== Triggers admin: ?admin=1 | #admin | /admbilheteria ===== */
+(function(){
+  const params = new URLSearchParams(location.search);
+  const hash = (location.hash||'').toLowerCase();
+  const path = (location.pathname||'').toLowerCase();
+  const hasTrigger = params.get('admin')==='1' || hash.includes('admin') || path.endsWith('/admbilheteria') || path.includes('/admbilheteria/');
+  const logged = localStorage.getItem(ADMIN_FLAG)==='1';
+  id('adminFab').style.display = logged ? 'inline-flex' : 'none';
+  if(logged){ showAdminUI(); }
+  if(hasTrigger && !logged){ openLoginModal(); }
+})();
+
+/* FAB admin */
+id('adminFab').addEventListener('click', ()=>{ if(localStorage.getItem(ADMIN_FLAG)==='1'){ showAdminUI(); id('adminPanel').scrollIntoView({behavior:'smooth', block:'start'}); } else { openLoginModal(); } });
+
+/* Login modal actions */
+id('btnLogin').addEventListener('click', doLogin);
+id('btnCancelLogin').addEventListener('click', closeLoginModal);
+id('togglePass').addEventListener('change', e=>{ id('admPass').type = e.target.checked ? 'text' : 'password'; });
+['admEmail','admPass'].forEach(k=>{ id(k).addEventListener('keydown', ev=>{ if(ev.key==='Enter') doLogin(); }); });
+id('btnVerify2FA').addEventListener('click', verify2FA);
+id('btn2FAGoBack').addEventListener('click', ()=>{ id('loginStep2Verify').style.display='none'; id('loginStep1').style.display='block'; });
+id('btnConfirmSetup').addEventListener('click', confirmSetup2FA);
+id('btnSetupBack').addEventListener('click', ()=>{ id('loginStep2Setup').style.display='none'; id('loginStep1').style.display='block'; });
+id('btnRegenSecret').addEventListener('click', regenSecret);
+id('btnCopySecret').addEventListener('click', copySecret);
+
+/* Listeners principais */
+id('cupom').addEventListener('input', ()=>{ evaluatePromo(); computeTotal(); updateCompanionsUI(); });
+id('qtdM').addEventListener('change', ()=>{ computeTotal(); updateCompanionsUI(); });
+id('qtdF').addEventListener('change', ()=>{ computeTotal(); updateCompanionsUI(); });
+id('whats').addEventListener('input', e=>{ e.target.value = onlyDigits(e.target.value).slice(0,11); updatePhoneHint(); });
+
+/* Step buttons */
+id('btnNext').addEventListener('click', ()=>{ const base=validate(); if(!base) return; setStep(2); });
+id('btnSkip').addEventListener('click', ()=>{ const base=validate(); if(!base) return; setStep(2); });
+id('btnPrev').addEventListener('click', ()=> setStep(1));
+id('btnFinish').addEventListener('click', ()=>{ gerarQR(); toast('QR gerado. Confira o valor e prossiga com o pagamento.'); });
+
+/* Pagamento buttons */
+id('btnGerar').addEventListener('click', gerarQR);
+id('btnSaveQR').addEventListener('click', baixarQR);
+id('btnCopyPixCode').addEventListener('click', copiarCodigoPix);
+id('btnOpenBank').addEventListener('click', abrirBanco);
+id('btnPaid').addEventListener('click', confirmarPagamento);
+id('btnWhats').addEventListener('click', enviarWhats);
+
+/* Ações Step 3 */
+id('btnOpenWhatsAgain').addEventListener('click', (e)=>{ e.preventDefault(); if(lastWhatsURL){ window.open(lastWhatsURL,'_blank','noopener'); } else { toast('Abra o WhatsApp pelo botão da Etapa 2.'); } });
+
+/* Admin actions */
+id('exportCsv')?.addEventListener('click', exportCSV);
+id('clearDb')?.addEventListener('click', clearDb);
+id('logout')?.addEventListener('click', doLogout);
+
+/* Estado inicial */
+evaluatePromo(); computeTotal(); updatePhoneHint(); updateCompanionsUI(); setStep(1);
+</script>
+</body>
+</html>
